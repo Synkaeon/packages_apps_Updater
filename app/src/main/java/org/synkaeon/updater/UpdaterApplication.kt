@@ -48,6 +48,7 @@ class UpdaterApplication : Application() {
             localDataSource = localDataSource,
             systemUpdateInfoPublisher = systemUpdateInfoPublisher,
             appStateRepository = appStateRepository,
+            changelogRepository = changelogRepository,
         )
     }
 

@@ -33,7 +33,7 @@ class UpdatesCheckWorker(
     override suspend fun doWork(): Result {
         return try {
             val application = applicationContext as UpdaterApplication
-            val fetchedAt = application.updatesRepository.fetchUpdates()
+            val fetchedAt = application.updatesRepository.fetchUpdates(notify = true)
             if (fetchedAt != null) {
                 application.appStateRepository.setLastCheckedTimestamp(fetchedAt)
             }
@@ -79,7 +79,7 @@ class UpdatesCheckWorker(
                     enqueuePeriodicCheck(
                         context,
                         prefs.getCheckInterval(),
-                        ExistingPeriodicWorkPolicy.KEEP
+                        ExistingPeriodicWorkPolicy.UPDATE
                     )
                 }
             }

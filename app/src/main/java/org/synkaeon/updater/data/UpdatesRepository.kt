@@ -6,6 +6,7 @@
 package org.synkaeon.updater.data
 
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -29,19 +30,20 @@ class UpdatesRepository(
     private val localDataSource: UpdatesLocalDataSource,
     private val systemUpdateInfoPublisher: SystemUpdateInfoPublisher,
     private val appStateRepository: AppStateRepository,
+    private val changelogRepository: ChangelogRepository,
 ) {
     fun observeLocalUpdates(): Flow<List<Update>> = localDataSource.observeUpdates()
 
     /**
      * Fetches available updates from the server, syncs the local database, and posts a
-     * notification if new updates are found. Callers observe [observeLocalUpdates] for results —
-     * Room only emits when the stored data actually changes.
+     * notification with the changelog if new updates are found and [notify] is set. Callers
+     * observe [observeLocalUpdates] for results — Room only emits when the stored data actually changes.
      *
      * @return the timestamp of the fetch, or null if skipped due to no network.
      * @throws IOException on network or HTTP errors.
      * @throws SerializationException if the response cannot be parsed.
      */
-    suspend fun fetchUpdates(): Long? {
+    suspend fun fetchUpdates(notify: Boolean = false): Long? {
         if (!networkMonitor.currentNetworkState.isOnline) return null
 
         val localUpdates = withContext(Dispatchers.IO) {
@@ -72,8 +74,16 @@ class UpdatesRepository(
 
         val networkIds = networkUpdates.map { it.downloadId }.toSet()
 
-        if (localUpdates.isNotEmpty() && networkUpdates.any { it.downloadId !in localUpdates }) {
-            notificationHelper.showNewUpdatesNotification()
+        if (notify && networkUpdates.any { it.downloadId !in localUpdates }) {
+            val changelog = try {
+                changelogRepository.fetchPreview()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch the changelog for the notification", e)
+                ""
+            }
+            notificationHelper.showNewUpdatesNotification(changelog)
         }
 
         withContext(Dispatchers.IO) {

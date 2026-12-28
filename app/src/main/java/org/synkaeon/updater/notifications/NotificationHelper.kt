@@ -51,7 +51,7 @@ class NotificationHelper(context: Context) {
         )
     }
 
-    fun showNewUpdatesNotification() {
+    fun showNewUpdatesNotification(changelog: String) {
         val intent = PendingIntent.getActivity(
             appContext, 0,
             Intent(appContext, UpdatesActivity::class.java).apply {
@@ -67,6 +67,11 @@ class NotificationHelper(context: Context) {
             .setContentTitle(appContext.getString(R.string.new_updates_found_title))
             .setContentText(appContext.getString(R.string.new_updates_found_summary))
             .setSmallIcon(R.drawable.ic_notification)
+            .apply {
+                if (changelog.isNotEmpty()) {
+                    setStyle(Notification.BigTextStyle().bigText(changelog))
+                }
+            }
             .build()
         notificationManager.notify(ID_NEW_UPDATES, notification)
     }

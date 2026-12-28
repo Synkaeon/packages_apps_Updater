@@ -41,6 +41,20 @@ class ChangelogRepository(private val context: Context) {
     suspend fun fetchCurrentChangelog(): String =
         fetchChangelog("current-${DeviceInfoUtils.buildDateTimestamp}")
 
+    /** The first lines of the changelog as plain text, short enough for a notification. */
+    suspend fun fetchPreview(): String =
+        withContext(Dispatchers.IO) {
+            val device = DeviceInfoUtils.device
+            require(device.isNotBlank()) { "Missing ro.synkaeon.device" }
+
+            fetch(context.getString(R.string.menu_changelog_url, device))
+                .lineSequence()
+                .map { it.trim() }
+                .filter { line -> line.any { it.isLetterOrDigit() } }
+                .take(MAX_PREVIEW_LINES)
+                .joinToString("\n")
+        }
+
     private suspend fun fetchChangelog(id: String): String =
         withContext(Dispatchers.IO) {
             val device = DeviceInfoUtils.device
@@ -119,6 +133,7 @@ class ChangelogRepository(private val context: Context) {
     private companion object {
         const val HTTP_NOT_FOUND = 404
         const val MAX_LINES = 200
+        const val MAX_PREVIEW_LINES = 10
         const val MAX_RESPONSE_BYTES = 256L * 1024L
 
         const val MARKDOWN_SPECIAL_CHARS = "\\`*_{}[]()<>#+-.!|~="
