@@ -11,15 +11,15 @@ Simple application to download and apply OTA packages.
 Server requirements
 -------------------
 The app sends `GET` requests to the URL defined by the `updater_server_url`
-resource (or the `evolution.updater.uri` system property) and expects as response
+resource (or the `synkaeon.updater.uri` system property) and expects as response
 a JSON with the following structure:
 ```json
 {
   "response": [
     {
       "buildtype": "user",
-      "download": "https://example.com/EvolutionX-17.0-20261010-marble-12.3-Official.zip",
-      "filename": "EvolutionX-17.0-20261010-marble-12.3-Official.zip",
+      "download": "https://example.com/Synkaeon-17.0-20261010-marble-12.3-Official.zip",
+      "filename": "Synkaeon-17.0-20261010-marble-12.3-Official.zip",
       "firmware": "https://example.com/firmware/marble",
       "forum": "https://example.com/forum/marble",
       "maintainer": "Name",
@@ -46,7 +46,7 @@ The `paypal` optional attribute is a donation link for the device maintainer.
 The `sha256` attribute is a sha256 of the OTA update.  
 The `size` attribute is the size of the update expressed in bytes.  
 The `timestamp` attribute is the build date expressed as UNIX timestamp.  
-The `version` attribute is the Evolution X version of the OTA update.  
+The `version` attribute is the Synkaeon version of the OTA update.  
 
 Additional attributes are ignored.
 
