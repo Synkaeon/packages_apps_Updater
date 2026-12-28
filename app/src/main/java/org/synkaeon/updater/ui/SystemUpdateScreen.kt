@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package org.synkaeon.updater.ui
 
@@ -33,12 +33,14 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,10 +94,20 @@ fun SystemUpdateScreen(
     showLogo: Boolean = true,
     showUpdaterIcon: Boolean = false,
     changelogState: ChangelogState = ChangelogState.Idle,
+    currentChangelogState: ChangelogState = ChangelogState.Idle,
+    onCurrentChangelogClick: () -> Unit = {},
     onUpdateAction: (UpdateAction) -> Unit = {},
 ) {
     // The bottom bar only offers a check while no update is displayed.
     val showCheckButton = !isBusy && updateItem == null
+    var showCurrentChangelog by remember { mutableStateOf(false) }
+
+    if (showCurrentChangelog) {
+        CurrentChangelogSheet(
+            changelogState = currentChangelogState,
+            onDismiss = { showCurrentChangelog = false },
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -208,6 +220,18 @@ fun SystemUpdateScreen(
                     )
                 }
 
+                if (showDeviceInfo) {
+                    TextButton(
+                        onClick = {
+                            showCurrentChangelog = true
+                            onCurrentChangelogClick()
+                        },
+                        modifier = Modifier.padding(start = 12.dp, top = 16.dp),
+                    ) {
+                        Text(stringResource(R.string.changelog_current_build))
+                    }
+                }
+
                 updateItem?.let { item ->
                     UpdateDetails(
                         item = item,
@@ -239,34 +263,7 @@ private fun UpdateDetails(
             modifier = Modifier.padding(top = 32.dp),
         )
 
-        when (changelogState) {
-            ChangelogState.Idle -> Unit
-            ChangelogState.Loading -> Text(
-                text = stringResource(R.string.changelog_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            ChangelogState.Error -> Text(
-                text = stringResource(R.string.changelog_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            is ChangelogState.Loaded -> if (changelogState.markdown.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.changelog_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            } else {
-                MarkdownText(
-                    markdown = changelogState.markdown,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-        }
+        ChangelogContent(changelogState)
 
         val showsInstallInfo = item.progress == null &&
                 item.actions.primary.type in setOf(
@@ -297,6 +294,60 @@ private fun UpdateDetails(
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ChangelogContent(changelogState: ChangelogState) {
+    when (changelogState) {
+        ChangelogState.Idle -> Unit
+        ChangelogState.Loading -> Text(
+            text = stringResource(R.string.changelog_loading),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        ChangelogState.Error -> Text(
+            text = stringResource(R.string.changelog_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        is ChangelogState.Loaded -> if (changelogState.markdown.isEmpty()) {
+            Text(
+                text = stringResource(R.string.changelog_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        } else {
+            MarkdownText(
+                markdown = changelogState.markdown,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CurrentChangelogSheet(
+    changelogState: ChangelogState,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = HorizontalPadding, end = HorizontalPadding, bottom = 24.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.changelog_current_build),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            ChangelogContent(changelogState)
         }
     }
 }

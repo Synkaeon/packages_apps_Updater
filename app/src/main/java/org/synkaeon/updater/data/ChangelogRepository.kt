@@ -35,12 +35,18 @@ class ChangelogRepository(private val context: Context) {
 
     @Volatile private var cachedMarkdown: String? = null
 
-    suspend fun fetchChangelog(update: Update): String =
+    suspend fun fetchChangelog(update: Update): String = fetchChangelog(update.downloadId)
+
+    /** The server keeps the latest release, which is the running build when it is up to date. */
+    suspend fun fetchCurrentChangelog(): String =
+        fetchChangelog("current-${DeviceInfoUtils.buildDateTimestamp}")
+
+    private suspend fun fetchChangelog(id: String): String =
         withContext(Dispatchers.IO) {
             val device = DeviceInfoUtils.device
             require(device.isNotBlank()) { "Missing ro.synkaeon.device" }
 
-            val key = "$device/${update.downloadId}"
+            val key = "$device/$id"
             if (cachedKey == key) {
                 cachedMarkdown?.let {
                     return@withContext it
@@ -55,8 +61,11 @@ class ChangelogRepository(private val context: Context) {
                     truncated = lines.size > MAX_LINES,
                     url = url,
                 )
-            cachedKey = key
-            cachedMarkdown = markdown
+            // Keep asking while there is none, it can be published after the build.
+            if (markdown.isNotEmpty()) {
+                cachedMarkdown = markdown
+                cachedKey = key
+            }
             markdown
         }
 
@@ -64,6 +73,9 @@ class ChangelogRepository(private val context: Context) {
         require(url.startsWith("https://")) { "Changelog URL must use HTTPS" }
 
         return client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            if (response.code == HTTP_NOT_FOUND) {
+                return@use ""
+            }
             if (!response.isSuccessful) {
                 throw IOException("Unexpected changelog HTTP status: ${response.code}")
             }
@@ -105,6 +117,7 @@ class ChangelogRepository(private val context: Context) {
     }
 
     private companion object {
+        const val HTTP_NOT_FOUND = 404
         const val MAX_LINES = 200
         const val MAX_RESPONSE_BYTES = 256L * 1024L
 

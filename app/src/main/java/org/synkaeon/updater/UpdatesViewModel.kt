@@ -38,6 +38,7 @@ class UpdatesViewModel(
         val hasUpdateCheckFailed: Boolean = false,
         val changelogState: ChangelogState = ChangelogState.Idle,
         val changelogUpdateId: String? = null,
+        val currentChangelogState: ChangelogState = ChangelogState.Idle,
         val supportInfo: SupportInfo = SupportInfo(),
     ) {
         val updatesCheckModel = UpdatesCheckModel(
@@ -62,6 +63,7 @@ class UpdatesViewModel(
     private val changelogRepository = updaterApplication.changelogRepository
     private val networkMonitor = updaterApplication.networkMonitor
     private var changelogJob: Job? = null
+    private var currentChangelogJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -118,6 +120,23 @@ class UpdatesViewModel(
                     )
                 }
             }
+        }
+    }
+
+    fun loadCurrentChangelog() {
+        if (currentChangelogJob?.isActive == true) return
+
+        currentChangelogJob = viewModelScope.launch {
+            _uiState.update { it.copy(currentChangelogState = ChangelogState.Loading) }
+            val changelogState = try {
+                ChangelogState.Loaded(changelogRepository.fetchCurrentChangelog())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch the changelog of this build", e)
+                ChangelogState.Error
+            }
+            _uiState.update { it.copy(currentChangelogState = changelogState) }
         }
     }
 

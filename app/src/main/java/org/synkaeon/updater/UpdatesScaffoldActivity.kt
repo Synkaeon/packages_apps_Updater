@@ -80,6 +80,7 @@ abstract class UpdatesScaffoldActivity : ComponentActivity() {
                                 )
                             )
                         },
+                        onCurrentChangelogClick = { viewModel.loadCurrentChangelog() },
                         onControllerStateChanged = { notifyControllerStateChanged() },
                     )
                     if (importDialogVisible) {
@@ -116,6 +117,7 @@ private fun UpdatesScaffoldContent(
     onRefreshClick: () -> Unit,
     onLocalUpdateClick: () -> Unit,
     onPreferencesClick: () -> Unit,
+    onCurrentChangelogClick: () -> Unit,
     onControllerStateChanged: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -245,6 +247,8 @@ private fun UpdatesScaffoldContent(
         } else {
             ChangelogState.Idle
         },
+        currentChangelogState = uiState.currentChangelogState,
+        onCurrentChangelogClick = onCurrentChangelogClick,
         onUpdateAction = { action ->
             activeItem?.let { onUpdateAction(action, it.downloadId) }
         },
