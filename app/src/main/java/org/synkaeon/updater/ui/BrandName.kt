@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.synkaeon.updater.R
 
-/** The Synkaeon logo, in the wallpaper colors when that is turned on in Synk Lab. */
+/** The Synkaeon logo, in the wallpaper colors when that is turned on in Aeon Lab. */
 @Composable
 fun BrandName(modifier: Modifier = Modifier) {
     val context = LocalContext.current
