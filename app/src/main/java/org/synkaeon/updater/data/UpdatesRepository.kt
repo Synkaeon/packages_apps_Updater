@@ -62,9 +62,7 @@ class UpdatesRepository(
         val networkResponse = withContext(Dispatchers.IO) {
             networkDataSource.fetchUpdates()
         }
-        appStateRepository.setSupportInfo(
-            networkResponse.maxByOrNull { it.timestamp }?.toSupportInfo() ?: SupportInfo()
-        )
+        refreshSupportInfo()
         val networkUpdates = networkResponse.map { it.toUpdate() }.filter { filterUpdates(it) }
 
         if (networkUpdates.isEmpty()) {
@@ -111,6 +109,19 @@ class UpdatesRepository(
         systemUpdateInfoPublisher.publish()
 
         return System.currentTimeMillis()
+    }
+
+    /** Keeps the last known info when the server can't be read, updates don't depend on it. */
+    private suspend fun refreshSupportInfo() {
+        val device = try {
+            withContext(Dispatchers.IO) { networkDataSource.fetchDevice() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to fetch the device info", e)
+            return
+        }
+        appStateRepository.setSupportInfo(device?.toSupportInfo() ?: SupportInfo())
     }
 
     private fun filterUpdates(update: Update): Boolean {

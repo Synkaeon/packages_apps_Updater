@@ -11,7 +11,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
-import org.synkaeon.updater.data.SupportInfo
 import org.synkaeon.updater.data.Update
 import org.synkaeon.updater.deviceinfo.DeviceInfoUtils
 import org.synkaeon.updater.misc.Constants
@@ -31,18 +30,12 @@ data class NetworkUpdates(
 @JsonIgnoreUnknownKeys
 data class NetworkUpdate(
     @SerialName("buildtype") val buildType: String? = null,
-    // @SerialName("device") val device: String,
     @SerialName("download") val download: String,
     @SerialName("filename") val filename: String,
-    @SerialName("firmware") val firmware: String? = null,
-    @SerialName("forum") val forum: String? = null,
-    @SerialName("maintainer") val maintainer: String? = null,
     // @SerialName("md5") val md5: String,
-    // @SerialName("oem") val oem: String,
     @SerialName("os_patch_level") val osPatchLevel: String? = null,
     @SerialName("os_sdk_level") val osSdkLevel: Int? = null,
     @SerialName("ota_property_files") val otaPropertyFiles: String? = null,
-    @SerialName("paypal") val paypal: String? = null,
     @SerialName("sha256") val sha256: String,
     @SerialName("size") val size: Long,
     @SerialName("timestamp") val timestamp: Long,
@@ -90,10 +83,3 @@ fun NetworkUpdate.toUpdate(): Update {
         isAvailableOnline = true,
     )
 }
-
-fun NetworkUpdate.toSupportInfo() = SupportInfo(
-    maintainer = maintainer?.takeIf { it.isNotBlank() },
-    forum = forum?.takeIf { it.isNotBlank() },
-    firmware = firmware?.takeIf { it.isNotBlank() },
-    paypal = paypal?.takeIf { it.isNotBlank() },
-)

@@ -30,19 +30,26 @@ class UpdatesNetworkDataSource(private val context: Context) {
         .followRedirects(false)
         .build()
 
-    fun fetchUpdates(): List<NetworkUpdate> {
+    fun fetchUpdates(): List<NetworkUpdate> =
+        Json.decodeFromString<NetworkUpdates>(fetch(serverUrl)).response
+
+    fun fetchDevice(): NetworkDevice? {
+        val url = context.getString(R.string.device_info_url)
+            .replace("{device}", DeviceInfoUtils.device)
+        return Json.decodeFromString<NetworkDevices>(fetch(url)).response.firstOrNull()
+    }
+
+    private fun fetch(url: String): String {
         val request = Request.Builder()
-            .url(serverUrl)
+            .url(url)
             .build()
 
-        val responseBody = client.newCall(request).execute().use { response ->
+        return client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException("Unexpected HTTP status: ${response.code}")
             }
 
             response.body?.string() ?: throw IOException("Empty response body")
         }
-
-        return Json.decodeFromString<NetworkUpdates>(responseBody).response
     }
 }
